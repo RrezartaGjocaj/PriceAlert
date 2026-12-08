@@ -1,26 +1,74 @@
 <!DOCTYPE html>
 <html lang="sq">
 <head>
-    <meta charset="UTF-8">
-    <title>PriceAlert</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Produktet – PriceAlert</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="produktet">
+  <header class="header">
+    <div class="wrap header-in">
+      <a href="index.html" class="logo">
+        <span class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <span>Price<b>Alert</b></span>
+      </a>
+      <nav class="nav">
+        <a href="index.html" data-nav="produktet">Produktet</a>
+        <a href="ofertat.html" data-nav="ofertat">Ofertat</a>
+        <a href="njoftimet.html" data-nav="njoftimet">Njoftimet</a>
+        <a href="shporta.html" data-nav="shporta" class="nav-cart">Shporta <span class="cart-count" id="cartCount">0</span></a>
+      </nav>
+      <div id="userArea" class="user-area"></div>
+    </div>
+  </header>
+  <main class="wrap main">
+    <section class="hero">
+      <div class="hero-text">
+        <span class="eyebrow">Viva Fresh · Interex · Maxi · ETC</span>
+        <h1>Bli më lirë, <span>pa humbur kohë</span>.</h1>
+        <p>Krahaso çmimet e produkteve në marketet e Kosovës, gjej ofertat dhe merr njoftim kur çmimi bie.</p>
+        <form class="search" id="searchForm">
+          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="searchInput" placeholder="Kërko produkt, p.sh. qumësht, kafe, banane…" autocomplete="off">
+          <button class="btn" type="submit">Kërko</button>
+        </form>
+      </div>
+      <div class="hero-stats" id="heroStats"></div>
+    </section>
 
-    <h1>Mirë se vini në PriceAlert!</h1>
+    <section class="bestsellers" id="bestsellers" hidden>
+      <div class="section-head">
+        <h2>🔥 Më të shiturat</h2>
+        <span class="muted small">Produktet që blihen më shumë</span>
+      </div>
+      <div class="best-grid" id="bestGrid"></div>
+    </section>
 
-    <p>Krahasoni çmimet dhe gjeni ofertat më të mira.</p>
+    <div class="toolbar">
+      <div class="chips" id="categoryChips"></div>
+      <label class="sort">Rendit:
+        <select id="sortSelect">
+          <option value="emri">Emri (A–Ž)</option>
+          <option value="cmimi">Çmimi më i ulët</option>
+          <option value="kursimi">Kursimi më i madh</option>
+          <option value="shitjet">Më të shiturat</option>
+        </select>
+      </label>
+    </div>
 
-    <h2>Çfarë ofron PriceAlert?</h2>
-
-    <ul>
-        <li>Kërkimi i produkteve</li>
-        <li>Krahasimi i çmimeve</li>
-        <li>Shikimi i ofertave</li>
-        <li>Njoftimet për ndryshimin e çmimeve</li>
-    </ul>
-
-    <button onclick="Pershendetje()">Kliko këtu</button>
-       <script src="script.js"></script>
-
+    <p class="result-count" id="resultCount"></p>
+    <div class="grid" id="productGrid"></div>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <span>PriceAlert © 2026 · Krahaso çmimet në marketet e Kosovës</span>
+      <span class="muted">Çmimet në këtë demo janë fiktive.</span>
+    </div>
+  </footer>
+  <div id="toasts" class="toasts"></div>
+  <script src="script.js"></script>
 </body>
 </html>
