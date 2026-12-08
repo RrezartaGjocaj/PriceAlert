@@ -1,35 +1,37 @@
 <?php
-require_once __DIR__ . '/../../Business.layer/krahasimi/KrahasimiService.php';
 
-$service = new KrahasimiService();
+require __DIR__ . '/api.php';
 
-$cmimet = [
-    ['marketi' => 'Viva',  'cmimi' => 1.20],
-    ['marketi' => 'Albi',  'cmimi' => 1.05],
-    ['marketi' => 'Spar',  'cmimi' => 1.15],
-];
+$veprimi = $_GET['veprimi'] ?? 'produktet';
 
-$renditura = $service->renditSipasCmimit($cmimet);
-$meILiri   = $service->gjejMeTeLirin($cmimet);
-?>
-<!DOCTYPE html>
-<html lang="sq">
-<head>
-  <meta charset="UTF-8">
-  <title>Krahasimi i çmimeve</title>
-  <link rel="stylesheet" href="../style.css">
-</head>
-<body>
-  <h1>Krahaso çmimet: Qumësht 1L</h1>
-  <table>
-    <tr><th>Marketi</th><th>Çmimi</th></tr>
-    <?php foreach ($renditura as $c): ?>
-      <tr>
-        <td><?= htmlspecialchars($c['marketi']) ?></td>
-        <td><?= number_format($c['cmimi'], 2) ?> €</td>
-      </tr>
-    <?php endforeach; ?>
-  </table>
-  <p>Më i liri: <strong><?= htmlspecialchars($meILiri['marketi']) ?></strong></p>
-</body>
-</html>
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $veprimi === 'perditeso') {
+    kerkoKycjen();
+    $d = hyrja();
+    $krahasimi->perditesoCmimin((int)($d['produkti'] ?? 0), (int)($d['marketi'] ?? 0), (float)($d['cmimi'] ?? 0));
+    pergjigju(['ok' => true, 'cmimet' => $krahasimi->krahasoCmimet((int)$d['produkti'])]);
+}
+
+switch ($veprimi) {
+    case 'produktet':
+        $kategoria = !empty($_GET['kategoria']) ? (int)$_GET['kategoria'] : null;
+        pergjigju([
+            'produktet'  => $krahasimi->kerko($_GET['q'] ?? '', $kategoria),
+            'kategorite' => $krahasimi->kategorite(),
+            'meTeShiturat' => $krahasimi->meTeShiturat(4),
+        ]);
+    case 'produkti':
+        $produkti = $krahasimi->merrProduktin((int)($_GET['id'] ?? 0));
+        if (!$produkti) {
+            gabim('Produkti nuk u gjet.', 404);
+        }
+        pergjigju([
+            'produkti' => $produkti,
+            'cmimet'   => $krahasimi->krahasoCmimet($produkti['id']),
+            'marketet' => $krahasimi->marketet(),
+        ]);
+    case 'ofertat':
+        $marketi = !empty($_GET['marketi']) ? (int)$_GET['marketi'] : null;
+        pergjigju(['ofertat' => $krahasimi->ofertat($marketi), 'marketet' => $krahasimi->marketet()]);
+    default:
+        gabim('Veprim i panjohur.', 404);
+}
