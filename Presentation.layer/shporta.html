@@ -2,27 +2,43 @@
 <html lang="sq">
 <head>
   <meta charset="UTF-8">
-  <title>Shporta optimale</title>
-  <link rel="stylesheet" href="../style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shporta – PriceAlert</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Lista ime e blerjeve</h1>
-  <p>Zgjidh sasinë për çdo produkt:</p>
-
-  <form action="shporta.php" method="post">
-    <label>Qumësht 1L
-      <input type="number" name="sasia[Qumësht 1L]" min="0" value="0">
-    </label><br>
-
-    <label>Bukë
-      <input type="number" name="sasia[Bukë]" min="0" value="0">
-    </label><br>
-
-    <label>Vezë (10 copë)
-      <input type="number" name="sasia[Vezë 10 copë]" min="0" value="0">
-    </label><br>
-
-    <button type="submit">Gjej marketin më të lirë</button>
-  </form>
+<body data-page="shporta">
+  <header class="header">
+    <div class="wrap header-in">
+      <a href="index.html" class="logo">
+        <span class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <span>Price<b>Alert</b></span>
+      </a>
+      <nav class="nav">
+        <a href="index.html" data-nav="produktet">Produktet</a>
+        <a href="ofertat.html" data-nav="ofertat">Ofertat</a>
+        <a href="njoftimet.html" data-nav="njoftimet">Njoftimet</a>
+        <a href="shporta.html" data-nav="shporta" class="nav-cart">Shporta <span class="cart-count" id="cartCount">0</span></a>
+      </nav>
+      <div id="userArea" class="user-area"></div>
+    </div>
+  </header>
+  <main class="wrap main">
+    <div class="page-title">
+      <div>
+        <h1>Shporta ime</h1>
+        <p class="muted">Shto produktet që blen zakonisht dhe shih ku të kushton më pak e gjithë shporta.</p>
+      </div>
+    </div>
+    <div id="cartView"></div>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <span>PriceAlert © 2026 · Krahaso çmimet në marketet e Kosovës</span>
+    </div>
+  </footer>
+  <div id="toasts" class="toasts"></div>
+  <script src="script.js"></script>
 </body>
 </html>
