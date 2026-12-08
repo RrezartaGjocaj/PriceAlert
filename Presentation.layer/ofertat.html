@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ofertat – PriceAlert</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="ofertat">
+  <header class="header">
+    <div class="wrap header-in">
+      <a href="index.html" class="logo">
+        <span class="logo-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <span>Price<b>Alert</b></span>
+      </a>
+      <nav class="nav">
+        <a href="index.html" data-nav="produktet">Produktet</a>
+        <a href="ofertat.html" data-nav="ofertat">Ofertat</a>
+        <a href="njoftimet.html" data-nav="njoftimet">Njoftimet</a>
+        <a href="shporta.html" data-nav="shporta" class="nav-cart">Shporta <span class="cart-count" id="cartCount">0</span></a>
+      </nav>
+      <div id="userArea" class="user-area"></div>
+    </div>
+  </header>
+  <main class="wrap main">
+    <div class="page-title">
+      <div>
+        <h1>Ofertat aktive</h1>
+        <p class="muted">Zbritjet më të mëdha të javës, nga të gjitha marketet.</p>
+      </div>
+    </div>
+    <div class="chips" id="marketChips"></div>
+    <div class="grid" id="offerGrid"></div>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <span>PriceAlert © 2026 · Krahaso çmimet në marketet e Kosovës</span>
+    </div>
+  </footer>
+  <div id="toasts" class="toasts"></div>
+  <script src="script.js"></script>
+</body>
+</html>
