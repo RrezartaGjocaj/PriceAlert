@@ -410,3 +410,225 @@ async function pageKrahasimi() {
     } catch (err) { toast(err.message, 'error'); }
   };
 }
+async function pageOfertat() {
+  const grid = $('#offerGrid');
+  const chips = $('#marketChips');
+  let market = '';
+
+  async function load() {
+    grid.innerHTML = '<div class="skeleton"></div>'.repeat(4);
+    try {
+      const data = await api(`krahasimi.php?veprimi=ofertat&marketi=${market}`);
+      if (!chips.innerHTML) {
+        chips.innerHTML = `<button class="chip active" data-m="">Të gjitha marketet</button>` +
+          data.marketet.map(m => `<button class="chip" data-m="${m.id}">${esc(m.emri)}</button>`).join('');
+      }
+      grid.innerHTML = data.ofertat.length ? data.ofertat.map(o => `
+        <article class="card product offer">
+          <span class="ribbon">−${o.zbritja}%</span>
+          <a class="thumb c4" href="krahasimi.html?id=${o.produktiId}">${emoji(o.produkti)}</a>
+          <div>
+            <div class="cat">${esc(o.marketi)}</div>
+            <h3><a href="krahasimi.html?id=${o.produktiId}">${esc(o.produkti)}</a></h3>
+          </div>
+          <span class="ends">📅 Që nga ${dateSq(o.nga).split(',')[0]}</span>
+          <div class="price-row">
+            <div class="price">${euro(o.cmimi)}<span class="price-old">${euro(o.cmimiPara)}</span></div>
+            <button class="icon-btn" data-add="${o.produktiId}" data-name="${esc(o.produkti)}" title="Shto në shportë" aria-label="Shto në shportë">+</button>
+          </div>
+        </article>`).join('')
+        : emptyState('🏷️', 'Nuk ka oferta', 'Ky market nuk ka oferta aktive tani. Kthehu së shpejti!');
+    } catch (err) {
+      grid.innerHTML = emptyState('🔌', 'Ofertat nuk u ngarkuan', esc(err.message));
+    }
+  }
+
+  chips.onclick = e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    $$('.chip', chips).forEach(c => c.classList.toggle('active', c === chip));
+    market = chip.dataset.m;
+    load();
+  };
+  grid.onclick = e => {
+    const btn = e.target.closest('[data-add]');
+    if (btn) Cart.add({ id: Number(btn.dataset.add), emri: btn.dataset.name });
+  };
+  load();
+}
+
+async function pageShporta() {
+  const view = $('#cartView');
+  const items = Cart.items();
+  if (!items.length) {
+    view.innerHTML = emptyState('🧺', 'Shporta është bosh',
+      'Shto produktet që blen zakonisht dhe të tregojmë në cilin market të kushtojnë më pak.',
+      '<a class="btn" href="index.html">Shfleto produktet</a>');
+    return;
+  }
+
+  let data;
+  try {
+    data = await api('shporta.php', { artikujt: items.map(i => ({ id: i.id, sasia: i.sasia })) });
+  } catch (err) {
+    view.innerHTML = emptyState('🔌', 'Shporta nuk u llogarit', esc(err.message));
+    return;
+  }
+
+  const complete = data.marketet.filter(m => m.mungojne.length === 0);
+  const best = complete[0] || data.marketet[0];
+  const worst = complete.length > 1 ? complete[complete.length - 1] : null;
+
+  view.innerHTML = `
+    <div class="cart-layout">
+      <section class="card">
+        <div class="page-title" style="margin-bottom:.4rem">
+          <h2 style="margin:0">${Cart.count()} artikuj</h2>
+          <button class="btn btn-danger btn-sm" id="clearCart">Zbraz shportën</button>
+        </div>
+        ${data.produktet.map(p => `
+          <div class="cart-item">
+            <a class="thumb" href="krahasimi.html?id=${p.id}">${emoji(p.emri)}</a>
+            <div>
+              <a href="krahasimi.html?id=${p.id}" class="m-name" style="text-decoration:none">${esc(p.emri)}</a>
+              <div class="muted small">Më i liri: ${p.cmimi !== null ? euro(p.cmimi) : "–"}</div>
+            </div>
+            <div class="qty"><button data-id="${p.id}" data-q="-1">−</button><span>${p.sasia}</span><button data-id="${p.id}" data-q="1">+</button></div>
+            <button class="x" data-remove="${p.id}" title="Hiqe" aria-label="Hiqe">✕</button>
+          </div>`).join('')}
+      </section>
+
+      <aside>
+        <div class="winner">
+          <small>${complete.length ? 'Marketi më i lirë për gjithë shportën' : 'Asnjë market nuk i ka të gjitha produktet'}</small>
+          <div class="big">${euro(best.totali)}</div>
+          <div><b>${esc(best.marketi)}</b>, ${esc(best.qyteti)}</div>
+          ${worst && worst.totali > best.totali ? `<span class="save">Kursen ${euro(worst.totali - best.totali)} krahasuar me ${esc(worst.marketi)}</span>` : ''}
+        </div>
+        <div class="card" style="margin-bottom:1rem">
+          <h2>Totali në çdo market</h2>
+          ${data.marketet.map((m, i) => `
+            <div class="market-row">
+              <div>
+                <div class="m-name">${i === 0 && complete.length ? '🏆 ' : ''}${esc(m.marketi)}</div>
+                ${m.mungojne.length ? `<div class="missing">Mungon: ${m.mungojne.map(esc).join(', ')}</div>` : '<div class="muted small">I ka të gjitha produktet</div>'}
+              </div>
+              <strong>${euro(m.totali)}</strong>
+            </div>`).join('')}
+        </div>
+        <div class="card">
+          <h2>💡 Blej në disa markete</h2>
+          <p class="muted small" style="margin:-.5rem 0 0">Nëse çdo produkt e blen aty ku është më i lirë:</p>
+          <div class="price" style="margin-top:.5rem">${euro(data.kombinimi.totali)}</div>
+          <ul class="combo">${data.kombinimi.artikujt.map(a => `
+            <li><span>${a.sasia}× ${esc(a.produkti)}</span><span class="muted">${esc(a.marketi)} · ${euro(a.cmimi * a.sasia)}</span></li>`).join('')}
+          </ul>
+        </div>
+      </aside>
+    </div>`;
+
+  view.onclick = e => {
+    const q = e.target.closest('[data-q]');
+    const rm = e.target.closest('[data-remove]');
+    if (q) {
+      const item = Cart.items().find(i => i.id === Number(q.dataset.id));
+      if (item.sasia + Number(q.dataset.q) < 1) return;
+      Cart.setQty(item.id, item.sasia + Number(q.dataset.q));
+      pageShporta();
+    } else if (rm) {
+      Cart.remove(Number(rm.dataset.remove));
+      toast('Produkti u hoq nga shporta');
+      pageShporta();
+    } else if (e.target.id === 'clearCart' && confirm('Ta zbraz gjithë shportën?')) {
+      Cart.clear();
+      pageShporta();
+    }
+  };
+}
+
+
+const STATUS = { ACTIVE: 'Aktiv', TRIGGERED: '🎉 Çmimi ra', CANCELLED: 'Anuluar' };
+
+async function pageNjoftimet(tab = 'alertet') {
+  const view = $('#alertsView');
+  if (!user) {
+    view.innerHTML = '<div class="card auth-box"></div>';
+    bindAuth($('.auth-box', view), 'kycu', () => pageNjoftimet());
+    return;
+  }
+
+  let data;
+  try {
+    data = await api('njoftimet.php');
+  } catch (err) {
+    view.innerHTML = emptyState('🔌', 'Njoftimet nuk u ngarkuan', esc(err.message));
+    return;
+  }
+  const active = data.alertet.filter(a => a.statusi === 'ACTIVE').length;
+
+  view.innerHTML = `
+    <div class="tabs">
+      <button class="tab ${tab === 'alertet' ? 'active' : ''}" data-tab="alertet">Njoftimet e mia <span class="cart-count ${active ? '' : 'zero'}">${active}</span></button>
+      <button class="tab ${tab === 'marrat' ? 'active' : ''}" data-tab="marrat">Të marrat <span class="cart-count ${data.njoftimet.length ? '' : 'zero'}">${data.njoftimet.length}</span></button>
+    </div>
+    <div id="tabBody"></div>`;
+
+  const body = $('#tabBody');
+  if (tab === 'alertet') {
+    body.innerHTML = data.alertet.length ? `<div class="card">${data.alertet.map(a => {
+      const progress = a.cmimiAktual ? Math.min(100, (a.cmimiDeshiruar / a.cmimiAktual) * 100) : 0;
+      return `
+        <div class="alert-row">
+          <div>
+            <a class="m-name" href="krahasimi.html?id=${a.produktiId}" style="text-decoration:none">${emoji(a.produkti)} ${esc(a.produkti)}</a>
+            <div class="muted small">Dëshiron: <b>${euro(a.cmimiDeshiruar)}</b>
+              ${a.cmimiAktual !== null ? ` · Tani: <b>${euro(a.cmimiAktual)}</b> te ${esc(a.marketi)}` : ''}</div>
+            ${a.statusi === 'ACTIVE' ? `<div class="progress" title="Sa afër je çmimit të dëshiruar"><span style="width:${progress}%"></span></div>` : ''}
+          </div>
+          <span class="status status-${a.statusi}">${STATUS[a.statusi] || esc(a.statusi)}</span>
+          <div>${a.statusi === 'ACTIVE' ? `<button class="btn btn-danger btn-sm" data-cancel="${a.id}">Anulo</button>` : ''}</div>
+        </div>`;
+    }).join('')}</div>`
+      : emptyState('🔔', 'Nuk ke njoftime çmimi', 'Hap një produkt dhe kliko “Krijo njoftim” për ta ndjekur çmimin.',
+        '<a class="btn" href="index.html">Zgjidh një produkt</a>');
+  } else {
+    body.innerHTML = data.njoftimet.length ? `<div class="card">${data.njoftimet.map(n => `
+      <div class="note">
+        <span class="note-icon">${emoji(n.produkti)}</span>
+        <div><strong>${esc(n.produkti)}</strong><p>${esc(n.mesazhi)}</p><span class="muted small">${dateSq(n.data)}</span></div>
+      </div>`).join('')}</div>`
+      : emptyState('📭', 'Ende asnjë njoftim', 'Kur një produkt që ndjek bie në çmimin tënd, mesazhi del këtu.');
+  }
+
+  view.onclick = async e => {
+    const t = e.target.closest('[data-tab]');
+    const c = e.target.closest('[data-cancel]');
+    if (t) pageNjoftimet(t.dataset.tab);
+    if (c && confirm('Ta anuloj këtë njoftim?')) {
+      try {
+        await api('njoftimet.php', { veprimi: 'anulo', id: Number(c.dataset.cancel) });
+        toast('Njoftimi u anulua');
+        pageNjoftimet('alertet');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+  };
+}
+
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const page = document.body.dataset.page;
+  const navKey = page === 'krahasimi' ? 'produktet' : page;
+  $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
+  Cart.updateBadge();
+  await loadUser();
+
+  const pages = {
+    produktet: pageProduktet,
+    krahasimi: pageKrahasimi,
+    ofertat: pageOfertat,
+    shporta: pageShporta,
+    njoftimet: pageNjoftimet,
+  };
+  pages[page]?.();
+});
+
