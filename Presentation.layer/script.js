@@ -192,3 +192,221 @@ function openAuth(mode, onSuccess) {
   });
   bindAuth($('.modal-body', bg), mode, () => { close(); onSuccess?.(); });
 }
+
+async function pageProduktet() {
+  const grid = $('#productGrid');
+  grid.innerHTML = '<div class="skeleton"></div>'.repeat(8);
+  let products = [], categories = [], activeCat = null;
+
+  try {
+    const [data, offers] = await Promise.all([api('krahasimi.php?veprimi=produktet'), api('krahasimi.php?veprimi=ofertat')]);
+    products = data.produktet;
+    categories = data.kategorite;
+    renderBestsellers(data.meTeShiturat || []);
+    $('#heroStats').innerHTML = `
+      <div class="stat"><strong>${products.length}</strong><span>produkte</span></div>
+      <div class="stat"><strong>${offers.marketet.length}</strong><span>markete</span></div>
+      <div class="stat"><strong>${offers.ofertat.length}</strong><span>oferta aktive</span></div>`;
+  } catch (err) {
+    grid.innerHTML = emptyState('🔌', 'Të dhënat nuk u ngarkuan', esc(err.message));
+    return;
+  }
+
+  const chips = $('#categoryChips');
+  chips.innerHTML = `<button class="chip active" data-cat="">Të gjitha</button>` +
+    categories.map(c => `<button class="chip" data-cat="${c.id}">${esc(c.emri)}</button>`).join('');
+  chips.onclick = e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    $$('.chip', chips).forEach(c => c.classList.toggle('active', c === chip));
+    activeCat = chip.dataset.cat ? Number(chip.dataset.cat) : null;
+    render();
+  };
+
+  const input = $('#searchInput');
+  input.value = params.get('q') || '';
+  input.oninput = render;
+  $('#searchForm').onsubmit = e => { e.preventDefault(); render(); grid.scrollIntoView({ behavior: 'smooth' }); };
+  $('#sortSelect').onchange = render;
+
+  function render() {
+    const q = input.value.trim().toLowerCase();
+    const sort = $('#sortSelect').value;
+    let list = products.filter(p => (!activeCat || p.kategoriaId === activeCat) && p.emri.toLowerCase().includes(q));
+    list.sort((a, b) => sort === 'cmimi' ? (a.cmimi ?? 1e9) - (b.cmimi ?? 1e9)
+      : sort === 'kursimi' ? b.kursimi - a.kursimi
+      : sort === 'shitjet' ? (b.meIShitur ? 1 : 0) - (a.meIShitur ? 1 : 0) || a.emri.localeCompare(b.emri, 'sq')
+      : a.emri.localeCompare(b.emri, 'sq'));
+
+    $('#resultCount').textContent = `${list.length} ${list.length === 1 ? 'produkt' : 'produkte'}`;
+    grid.innerHTML = list.length ? list.map(productCard).join('')
+      : emptyState('🔍', 'Asnjë produkt', `Nuk gjetëm asgjë për “${esc(input.value)}”. Provo një fjalë tjetër.`);
+  }
+
+  grid.onclick = e => {
+    const btn = e.target.closest('[data-add]');
+    if (btn) Cart.add(products.find(p => p.id === Number(btn.dataset.add)));
+  };
+  render();
+}
+
+function renderBestsellers(list) {
+  if (!list.length) return;
+  $('#bestGrid').innerHTML = list.map(p => `
+    <a class="best-item" href="krahasimi.html?id=${p.id}">
+      <span class="best-rank">#${p.vendi}</span>
+      <span class="thumb c${p.kategoriaId}">${emoji(p.emri)}</span>
+      <span class="best-info">
+        <strong>${esc(p.emri)}</strong>
+        <span class="pill pill-offer" style="align-self:flex-start">${esc(p.etiketa)}</span>
+        ${p.cmimi !== null ? `<span class="small">nga <b>${euro(p.cmimi)}</b> te ${esc(p.marketi)}</span>` : ''}
+      </span>
+    </a>`).join('');
+  $('#bestsellers').hidden = false;
+}
+
+function productCard(p) {
+  const link = `krahasimi.html?id=${p.id}`;
+  return `
+    <article class="card product">
+      <div class="badges">${p.neOferte ? '<span class="pill pill-offer">🔥 Ofertë</span>' : ''}</div>
+      <a class="thumb c${p.kategoriaId}" href="${link}">${emoji(p.emri)}</a>
+      <div>
+        <div class="cat">${esc(p.kategoria)}</div>
+        <h3><a href="${link}">${esc(p.emri)}</a></h3>
+      </div>
+      ${p.cmimi !== null ? `
+        <div class="where">Më lirë te <b>${esc(p.marketi)}</b> · ${p.nrMarketeve} markete</div>
+        ${p.meIShitur ? `<div class="where">🏆 <b>${esc(p.meIShitur)}</b></div>` : ''}
+        ${p.kursimi > 0 ? `<span class="pill pill-save" style="align-self:flex-start">Kurse deri ${euro(p.kursimi)}</span>` : ''}
+        <div class="price-row">
+          <div class="price">${euro(p.cmimi)} <small>/ ${esc(p.njesia)}</small></div>
+          <button class="icon-btn" data-add="${p.id}" title="Shto në shportë" aria-label="Shto në shportë">+</button>
+        </div>`
+      : '<div class="where">Nuk ka çmim ende</div>'}
+    </article>`;
+}
+
+async function pageKrahasimi() {
+  const view = $('#productView');
+  const id = Number(params.get('id'));
+  let data;
+  try {
+    data = await api(`krahasimi.php?veprimi=produkti&id=${id}`);
+  } catch (err) {
+    view.innerHTML = emptyState('🤷', 'Produkti nuk u gjet', esc(err.message),
+      '<a class="btn" href="index.html">Shiko produktet</a>');
+    return;
+  }
+  const { produkti: p, cmimet, marketet } = data;
+  document.title = `${p.emri} – PriceAlert`;
+  const best = cmimet[0];
+  const max = Math.max(...cmimet.map(c => c.cmimi));
+  let qty = 1;
+
+  view.innerHTML = `
+    <section class="product-hero">
+      <div class="thumb">${emoji(p.emri)}</div>
+      <div>
+        <span class="pill pill-muted">${esc(p.kategoria)}</span>
+        <h1 style="margin-top:.5rem">${esc(p.emri)}</h1>
+        <p class="muted">${esc(p.pershkrimi || '')} · Njësia: ${esc(p.njesia)}</p>
+      </div>
+      ${best ? `<div class="best-box"><small>Çmimi më i mirë sot</small><strong>${euro(best.cmimi)}</strong>
+        <span>${esc(best.marketi)}, ${esc(best.qyteti)}</span></div>` : ''}
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <h2>Krahasimi në ${cmimet.length} markete</h2>
+        ${cmimet.length ? `<ul class="compare">${cmimet.map((c, i) => `
+          <li class="${i === 0 ? 'best' : ''}">
+            <span class="rank">${i + 1}</span>
+            <div>
+              <div class="m-name">${esc(c.marketi)} <span class="muted small">· ${esc(c.qyteti)}</span>
+                ${c.neOferte ? '<span class="pill pill-offer">🔥 Ofertë</span>' : ''}</div>
+              <div class="bar"><span style="width:${(c.cmimi / max) * 100}%"></span></div>
+            </div>
+            <div class="m-price">
+              <strong>${euro(c.cmimi)}</strong>
+              ${c.neOferte ? `<s>${euro(c.cmimiRregullt)}</s>` : ''}
+              ${i === 0 ? '<span class="pill pill-save">Më i liri</span>' : `<span class="diff">+${euro(c.cmimi - best.cmimi)}</span>`}
+            </div>
+          </li>`).join('')}</ul>
+          <p class="muted small" style="margin-bottom:0">Përditësuar së fundi: ${dateSq(cmimet.reduce((a, c) => c.perditesuar > a ? c.perditesuar : a, ''))}</p>`
+        : '<p class="muted">Ky produkt nuk ka ende çmime.</p>'}
+      </section>
+
+      <aside class="side">
+        <div class="card">
+          <h2>🛒 Shto në shportë</h2>
+          <div class="inline">
+            <div class="qty"><button data-q="-1">−</button><span id="qty">1</span><button data-q="1">+</button></div>
+            <button class="btn" style="flex:1" id="addCart">Shto</button>
+          </div>
+        </div>
+        <div class="card" id="alertCard"></div>
+        <div class="card">
+          <details class="staff">
+            <summary>Përditëso çmimin</summary>
+            <form class="form" id="priceForm">
+              <label>Marketi<select name="marketi">${marketet.map(m => `<option value="${m.id}">${esc(m.emri)} (${esc(m.qyteti)})</option>`).join('')}</select></label>
+              <label>Çmimi i ri<span class="input-euro"><input type="number" name="cmimi" step="0.01" min="0.01" required></span></label>
+              <button class="btn btn-light">Ruaj çmimin</button>
+              <p class="muted small" style="margin:0">Për stafin e marketit. Kur çmimi bie, klientët marrin njoftim.</p>
+            </form>
+          </details>
+        </div>
+      </aside>
+    </div>`;
+
+  
+  $$('[data-q]', view).forEach(b => b.onclick = () => {
+    qty = Math.max(1, Math.min(99, qty + Number(b.dataset.q)));
+    $('#qty').textContent = qty;
+  });
+  $('#addCart').onclick = () => Cart.add(p, qty);
+
+  const renderAlert = () => {
+    const card = $('#alertCard');
+    if (!user) {
+      card.innerHTML = `<h2>🔔 Më njofto kur lirohet</h2>
+        <p class="muted small">Kyçu dhe vendos çmimin që dëshiron. Të njoftojmë sapo ndonjë market e ul çmimin.</p>
+        <button class="btn btn-block" id="alertLogin">Kyçu për njoftime</button>`;
+      $('#alertLogin').onclick = () => openAuth('kycu', renderAlert);
+      return;
+    }
+    const suggested = best ? (best.cmimi * 0.9).toFixed(2) : '';
+    card.innerHTML = `<h2>🔔 Më njofto kur lirohet</h2>
+      <form class="form" id="alertForm">
+        <label>Njoftomë kur çmimi bie në
+          <span class="input-euro"><input type="number" name="cmimi" step="0.01" min="0.01" value="${suggested}" required></span>
+        </label>
+        <button class="btn btn-block">Krijo njoftim</button>
+      </form>
+      ${best ? `<p class="muted small" style="margin-bottom:0">Tani më i liri: ${euro(best.cmimi)}. Sugjerim: 10% më pak.</p>` : ''}`;
+    $('#alertForm').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await api('njoftimet.php', { veprimi: 'krijo', produkti: p.id, cmimi: Number(e.target.cmimi.value) });
+        card.innerHTML = `<h2>🔔 Njoftimi u krijua</h2>
+          <p class="muted">Do të njoftohesh kur ${esc(p.emri)} të kushtojë ${euro(e.target.cmimi.value)} ose më pak.</p>
+          <a class="btn btn-light btn-block" href="njoftimet.html">Shiko njoftimet e mia</a>`;
+        toast('Njoftimi u krijua');
+      } catch (err) { toast(err.message, 'error'); }
+    };
+  };
+  renderAlert();
+
+ 
+  $('#priceForm').onsubmit = async e => {
+    e.preventDefault();
+    if (!user) return openAuth('kycu');
+    try {
+      await api('krahasimi.php?veprimi=perditeso',
+        { produkti: p.id, marketi: Number(e.target.marketi.value), cmimi: Number(e.target.cmimi.value) });
+      toast('Çmimi u përditësua');
+      pageKrahasimi();
+    } catch (err) { toast(err.message, 'error'); }
+  };
+}
