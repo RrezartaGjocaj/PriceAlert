@@ -29,7 +29,6 @@ class KrahasimiService
         return $cmimet;
     }
 
-    /** Kthen elementin me çmimin më të ulët (ose null). */
     public function gjejMeILirin(array $cmimet): ?array
     {
         return $this->renditSipasCmimit($cmimet)[0] ?? null;
