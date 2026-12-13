@@ -131,3 +131,43 @@ class KrahasimiService
         return array_map(fn($m) => ['id' => (int)$m['marketi_Id'], 'emri' => $m['emri'], 'qyteti' => $m['qyteti'] ?? $m['lokacioni']],
             $this->produktet->getMarkets());
     }
+
+   public function ofertat(?int $marketiId = null): array
+    {
+        $lista = [];
+        $pare = [];
+        foreach ($this->ofertat->getActive($marketiId) as $o) {
+            $celesi = $o['produkti_Id'] . '-' . $o['marketi_Id'];
+            if (isset($pare[$celesi])) {
+                continue;
+            }
+            $pare[$celesi] = true;
+            $lista[] = [
+            'produktiId' => (int)$o['produkti_Id'],
+            'produkti'   => $o['produkti'],
+            'marketi'    => $o['marketi'],
+            'cmimiPara'  => (float)$o['cmimiFillestar'],
+            'cmimi'      => (float)$o['cmimiFinal'],
+            'zbritja'    => (int)round(100 * (1 - $o['cmimiFinal'] / $o['cmimiFillestar'])),
+            'nga'        => $o['dataEFillimit'],
+            ];
+        }
+        usort($lista, fn($a, $b) => $b['zbritja'] <=> $a['zbritja']);
+        return $lista;
+    }
+
+
+    public function perditesoCmimin(int $produktiId, int $marketiId, float $cmimi): void
+    {
+        if ($cmimi <= 0) {
+            throw new InvalidArgumentException('Çmimi duhet të jetë më i madh se 0.');
+        }
+        if (!$this->produktet->findById($produktiId)) {
+            throw new InvalidArgumentException('Produkti nuk ekziston.');
+        }
+        $this->produktet->addPrice($produktiId, $marketiId, $cmimi);
+        foreach ($this->vezhguesit as $v) {
+            $v->onPriceChanged($produktiId);
+        }
+    }
+}
