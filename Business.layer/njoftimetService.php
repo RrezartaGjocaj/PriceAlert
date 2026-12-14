@@ -58,3 +58,22 @@ class NjoftimetService implements PriceObserver
             'produkti' => $n['produkti'], 'mesazhi' => $n['mesazhi'], 'data' => $n['dataEDergimit'],
         ], $this->alertet->getNotifications($klientiId));
     }
+
+  public function onPriceChanged(int $produktiId): void
+    {
+        $meILiri = $this->krahasimi->gjejMeILirin($this->krahasimi->krahasoCmimet($produktiId));
+        if (!$meILiri) {
+            return;
+        }
+        $produkti = $this->krahasimi->merrProduktin($produktiId);
+        foreach ($this->alertet->getActiveByProduct($produktiId) as $a) {
+            if ($meILiri['cmimi'] <= (float)$a['cmimiIDeshiruar']) {
+                $mesazhi = sprintf('%s kushton tani %s € te %s. Çmimi yt i dëshiruar ishte %s €.',
+                    $produkti['emri'], number_format($meILiri['cmimi'], 2, ',', '.'), $meILiri['marketi'],
+                    number_format((float)$a['cmimiIDeshiruar'], 2, ',', '.'));
+                $this->alertet->addNotification((int)$a['pAlert_Id'], $mesazhi);
+                $this->alertet->updateStatus((int)$a['pAlert_Id'], (int)$a['klienti_Id'], 'TRIGGERED');
+            }
+        }
+    }
+}
