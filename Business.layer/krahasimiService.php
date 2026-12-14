@@ -130,6 +130,7 @@ class KrahasimiService
     {
         return array_map(fn($m) => ['id' => (int)$m['marketi_Id'], 'emri' => $m['emri'], 'qyteti' => $m['qyteti'] ?? $m['lokacioni']],
             $this->produktet->getMarkets());
+            
     }
 
    public function ofertat(?int $marketiId = null): array
