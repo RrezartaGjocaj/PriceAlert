@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/krahasimiService.php';
+require_once __DIR__ . '/KrahasimiService.php';
 
 
 class ShportaService
