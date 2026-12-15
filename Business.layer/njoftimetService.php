@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../Data.layer/AlertRepository.php';
-require_once __DIR__ . '/krahasimiService.php';
+require_once __DIR__ . '/KrahasimiService.php';
 
 
 class NjoftimetService implements PriceObserver
