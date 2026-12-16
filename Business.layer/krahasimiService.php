@@ -78,7 +78,7 @@ class KrahasimiService
     {
         $ofertat = [];
         foreach ($this->ofertat->getActiveForProduct($produktiId) as $o) {
-            // renditja është nga më e reja, kështu që mbahet oferta e fundit e secilit market
+          
             if (!isset($ofertat[$o['marketi_Id']])) {
                 $ofertat[$o['marketi_Id']] = $o;
             }
