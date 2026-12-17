@@ -11,7 +11,7 @@ class AuthService
         $this->klientet = new ClientRepository();
     }
 
-    /** "044 123 456" / "+383 44 123 456" → 44123456 (nrTel është int në databazë) */
+
     private function numri(string $tel): int
     {
         $shifrat = preg_replace('/\D/', '', $tel);
@@ -55,4 +55,4 @@ class AuthService
         }
         return ['id' => (int)$k['klienti_Id'], 'emri' => $k['emri']];
     }
-}
+} 
