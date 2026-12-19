@@ -2,7 +2,7 @@ CREATE DATABASE IF NOT EXISTS pricealert;
 USE pricealert;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS Njoftimi, PriceAlert, Klienti, Oferta, Cmimi, ProduktiMeIShitur, Produkti, Kategoria, NjesiaMatese, Qyteti, Marketi;
+DROP TABLE IF EXISTS Shporta, Njoftimi, PriceAlert, Klienti, Oferta, Cmimi, ProduktiMeIShitur, Produkti, Kategoria, NjesiaMatese, Qyteti, Marketi;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE Kategoria (
@@ -15,6 +15,13 @@ CREATE TABLE NjesiaMatese (
     njesiaM_Id INT AUTO_INCREMENT PRIMARY KEY,
     emri       VARCHAR(30) NOT NULL,
     simboli    VARCHAR(10) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE Shporta (
+    shporta_Id  INT AUTO_INCREMENT PRIMARY KEY,
+    produkti_Id INT NOT NULL,
+    sasia       INT NOT NULL DEFAULT 1 CHECK (sasia BETWEEN 1 AND 99),
+    FOREIGN KEY (produkti_Id) REFERENCES Produkti(produkti_Id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE Produkti (
