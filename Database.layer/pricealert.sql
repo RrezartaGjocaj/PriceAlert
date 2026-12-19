@@ -115,3 +115,4 @@ INSERT INTO Cmimi (cmimi_Id, vleraECmimit, dataEPerditesimit, marketi_Id, produk
 INSERT INTO Oferta (oferta_Id, dataEFillimit, cmimiFillestar, cmimiFinal, marketi_Id, produkti_Id) VALUES (1,'2026-12-01 00:00:00',6.03,4.82,1,13),(2,'2026-12-01 00:00:00',0.88,0.75,2,1),(3,'2026-12-01 00:00:00',1.63,1.22,3,6),(4,'2026-12-01 00:00:00',1.67,1.37,4,15),(5,'2026-12-01 00:00:00',2.47,2.17,1,9),(6,'2026-12-01 00:00:00',1.37,1.08,2,11);
 INSERT INTO Klienti (klienti_Id, emri, mbiemri, emaili, nrTel) VALUES (1,'Klienti','Përdorues','klienti@pricealert.com',44123456);
 INSERT INTO PriceAlert (pAlert_Id, cmimiIDeshiruar, dataEKrijimit, statusi, klienti_Id, produkti_Id) VALUES (1,5.00,'2026-12-02 10:00:00','ACTIVE',1,13);
+INSERT INTO Shporta (shporta_Id, produkti_Id, sasia) VALUES (1,1,2),(2,4,1),(3,14,1);
